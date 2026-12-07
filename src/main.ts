@@ -5,12 +5,33 @@ let hasInitialised = false;
 
 const isOnJiraBoard = (): boolean => {
   const regex = new RegExp(
-    /^\/jira\/software\/c\/projects\/\w+\/boards\/\d+$/g
+    /^\/jira\/software\/(?:c\/)?projects\/\w+\/boards\/\d+\/?$/
   );
   return regex.test(window.location.pathname);
 };
 
-const getQuickFiltersList = () =>
+// The refreshed Jira UI has no stable test id on the filter bar itself, so find
+// the closest ancestor shared by the search field and the assignee filter. Its
+// parent is the wrapping flex row that also holds the Custom filters, Clear
+// filters and Group buttons, so mounting there puts us after those buttons.
+const getNewFilterBar = (): Element | null => {
+  const search = document.querySelector(
+    "[data-testid='filter-refinement.ui.search-field-container']"
+  );
+  const assignee = document.querySelector(
+    "[data-testid='filters.ui.filters.assignee.stateless.assignee-filter']"
+  );
+  if (!search || !assignee) return null;
+
+  let ancestor = search.parentElement;
+  while (ancestor && !ancestor.contains(assignee)) {
+    ancestor = ancestor.parentElement;
+  }
+  return ancestor?.parentElement ?? null;
+};
+
+const getQuickFiltersList = (): Element | null =>
+  getNewFilterBar() ??
   document.querySelector("#ghx-quick-filters > ul") ??
   document.querySelector(
     "[data-testid='software-filters.ui.list-filter-container']"
